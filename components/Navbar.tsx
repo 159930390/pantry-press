@@ -1,1 +1,3 @@
-import {BookOpen,UtensilsCrossed} from "lucide-react";import {root} from "../lib/projects";export function Navbar(){return <nav><a className="wordmark" href={root+"/"}><UtensilsCrossed size={23}/> Pantry Press<span>餐桌印务所</span></a><div className="navlinks"><a href="#bench">工作台</a><a href="#archive">作品档案</a><a href="#account" aria-label="我的档案"><BookOpen size={18}/></a></div></nav>}
+"use client";
+import {LanguageSwitch,useLanguage} from "./Language";
+import {BookOpen,UtensilsCrossed} from "lucide-react";import {root} from "../lib/projects";export function Navbar(){const t=useLanguage();return <nav><a className="wordmark" href={root+"/"}><UtensilsCrossed size={23}/> Pantry Press<span>{t("餐桌印务所","Food Zine Studio")}</span></a><div className="navlinks"><a href="#bench">{t("工作台","Studio")}</a><a href="#archive">{t("作品档案","Archive")}</a><a href="#account" aria-label={t("我的档案","My archive")}><BookOpen size={18}/></a><LanguageSwitch/></div></nav>}

@@ -1,4 +1,7 @@
 "use client";
+import {english} from "../lib/english";
+import {LanguageSwitch,useLanguage} from "./Language";
+
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 import {Board} from "./Board";
@@ -14,7 +17,7 @@ function first(c:Cuisine):Entry{
   if(c.id==="home")return {id:"seed-0",name:projects[0].title,address:"",sheet:projects[0]};
   return {id:"seed",name:c.restaurant,address:c.address,sheet:{...draft([seedPhoto(c)]),title:c.restaurant,en:c.dish,hero:root+"/cuisines/"+c.id+"-hero.webp",stamp:root+"/cuisines/"+c.id+"-stamp.webp"}};
 }
-export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){
+export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){const t=useLanguage();
   const home=c.id==="home";
   const [entry,setEntry]=useState(()=>first(c)),[turn,setTurn]=useState(0),[note,setNote]=useState(""),[busy,setBusy]=useState(false);
   const [photos,setPhotos]=useState<string[]>([]),[name,setName]=useState(""),[address,setAddress]=useState(""),[dish,setDish]=useState(""),[points,setPoints]=useState<number[][]>([]);
@@ -45,20 +48,20 @@ export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){
     setNote("两张贴图已完成，正在发布…");
     const {data,error}=await cloud.from("cuisine_cards").insert({cuisine:c.id,name:sheet.title,address:address.trim(),sheet}).select("id").single();
     if(error)throw Error(error.message);
-    open({id:data.id,name:sheet.title,address:address.trim(),sheet});setName("");setDish("");setAddress("");setPhotos([]);setPoints([]);proof.current={key:'',art:{}};if(formBox.current)formBox.current.open=false;setNote("已公开加入"+c.name+"推荐。");
+    open({id:data.id,name:sheet.title,address:address.trim(),sheet});setName("");setDish("");setAddress("");setPhotos([]);setPoints([]);proof.current={key:'',art:{}};if(formBox.current)formBox.current.open=false;setNote("推荐卡已发布。");
   }
   const dest=encodeURIComponent(entry.name+", "+entry.address);
-  return <><div className="atlas category"><div className="mast"><Link href="/">← 餐桌图鉴</Link><b>Pantry Press</b></div>
-    <header className="categoryHead"><div><small>{c.en}</small><h1>{c.name}</h1></div><button type="button" className="pressKey" disabled={busy} onClick={()=>run(draw)}>随机抽取{home?"食谱":"推荐"} ↻</button></header>
+  return <><div className="atlas category"><div className="mast"><Link href="/">{t("← 餐桌图鉴","\u2190 Table Atlas")}</Link><b>Pantry Press</b><LanguageSwitch/></div>
+    <header className="categoryHead"><div><small>{t(c.en,"THE TABLE ATLAS")}</small><h1>{t(c.name,c.en)}</h1></div><button type="button" className="pressKey" disabled={busy} onClick={()=>run(draw)}>{home?t("随机抽取食谱","Draw a recipe"):t("随机抽取推荐","Draw a recommendation")} ↻</button></header>
     {!home&&<div className="flipFrame"><div key={turn} className="pressSheet page"><Board restaurant folio={entry.sheet} onChange={sheet=>setEntry(e=>({...e,sheet}))} exportRef={canvas}/>
-      <a className="locationSlip" target="_blank" rel="noopener noreferrer" href={"https://www.google.com/maps/dir/?api=1&destination="+dest} aria-label={"用 Google 地图导航到 "+entry.name}>
-        <iframe tabIndex={-1} aria-hidden="true" title={entry.name+" 位置"} loading="lazy" src={"https://maps.google.com/maps?q="+dest+"&z=15&output=embed"}/><span><b>前往餐厅 ↗</b> {entry.address}</span></a></div></div>}
-    <p role="status" aria-live="polite">{note}</p>
-    {!home&&<details ref={formBox} className="submitBox"><summary>＋ 推荐一家餐厅</summary>
-      {!signed&&<form onSubmit={e=>{e.preventDefault();void run(async()=>{if(!cloud)throw Error("推荐库尚未连接。");const {error}=await cloud.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+root+"/"}});if(error)throw Error(error.message);localStorage.setItem("pantry-cuisine-return",c.id);setNote("请查收登录邮件，登录后返回本菜系投稿。")})}}><label>登录邮箱<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><button disabled={busy}>发送登录链接</button></form>}
-      {signed&&<form onSubmit={e=>{e.preventDefault();void run(publish)}}><fieldset disabled={busy}><label>餐厅名称<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label><label>餐厅地址或经纬度<input required maxLength={250} value={address} onChange={e=>setAddress(e.target.value)}/></label><label>推荐菜品<input required maxLength={80} value={dish} onChange={e=>setDish(e.target.value)}/></label>
-      <label>餐食照片（1–6 张）<input type="file" accept="image/*" multiple onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value="";void run(async()=>{if(!files.length||files.length>6)throw Error("请选择一至六张照片。");setPhotos(await Promise.all(files.map(photoFile)));setPoints([])})}}/></label>
-      {photos.length>0&&<><p>已选 {photos.length} 张。模型将识别第一张照片中的菜品。多人餐桌可点选菜品轮廓指定主体。</p><div className="trace" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setPoints([...points,[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]])}}><img src={photos[0]} alt="选择菜品轮廓"/><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points={points.map(([x,y])=>x*100+","+y*100).join(" ")} fill="#aa372944" stroke="#fff" strokeWidth=".7"/>{points.map(([x,y],i)=><circle key={i} cx={x*100} cy={y*100} r="1" fill="#a43828"/>)}</svg></div><button type="button" onClick={()=>setPoints([])}>清除选点</button></>}
-      <p>发布时会调用云端模型生成并校验两张透明贴图，使用已开通的生图额度。</p><button className="pressKey" disabled={!photos.length}>生成贴图并公开加入{c.name}推荐</button></fieldset></form>}</details>}</div>
+      <a className="locationSlip" target="_blank" rel="noopener noreferrer" href={"https://www.google.com/maps/dir/?api=1&destination="+dest} aria-label={t("用 Google 地图导航到 ","Google Maps directions to ")+entry.name}>
+        <iframe tabIndex={-1} aria-hidden="true" title={entry.name+" 位置"} loading="lazy" src={"https://maps.google.com/maps?q="+dest+"&z=15&output=embed"}/><span><b>{t("前往餐厅 ↗","Directions \u2197")}</b> {entry.address}</span></a></div></div>}
+    <p role="status" aria-live="polite">{t(note,english(note))}</p>
+    {!home&&<details ref={formBox} className="submitBox"><summary>{t("＋ 推荐一家餐厅","\uff0b Recommend a restaurant")}</summary>
+      {!signed&&<form onSubmit={e=>{e.preventDefault();void run(async()=>{if(!cloud)throw Error("推荐库尚未连接。");const {error}=await cloud.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+root+"/"}});if(error)throw Error(error.message);localStorage.setItem("pantry-cuisine-return",c.id);setNote("请查收登录邮件，登录后返回本菜系投稿。")})}}><label>{t("登录邮箱","Email address")}<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><button disabled={busy}>{t("发送登录链接","Send sign-in link")}</button></form>}
+      {signed&&<form onSubmit={e=>{e.preventDefault();void run(publish)}}><fieldset disabled={busy}><label>{t("餐厅名称","Restaurant name")}<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label><label>{t("餐厅地址或经纬度","Restaurant address or coordinates")}<input required maxLength={250} value={address} onChange={e=>setAddress(e.target.value)}/></label><label>{t("推荐菜品","Recommended dish")}<input required maxLength={80} value={dish} onChange={e=>setDish(e.target.value)}/></label>
+      <label>{t("餐食照片（1–6 张）","Food photos (1\u20136)")}<input type="file" accept="image/*" multiple onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value="";void run(async()=>{if(!files.length||files.length>6)throw Error("请选择一至六张照片。");setPhotos(await Promise.all(files.map(photoFile)));setPoints([])})}}/></label>
+      {photos.length>0&&<><p>{t("已选 "+photos.length+" 张。模型将识别第一张照片中的菜品。多人餐桌可点选菜品轮廓指定主体。",photos.length+" selected. The first photo supplies the artwork. Tap around a dish to select it.")}</p><div className="trace" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setPoints([...points,[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]])}}><img src={photos[0]} alt={t("选择菜品轮廓","Select the dish outline")}/><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points={points.map(([x,y])=>x*100+","+y*100).join(" ")} fill="#aa372944" stroke="#fff" strokeWidth=".7"/>{points.map(([x,y],i)=><circle key={i} cx={x*100} cy={y*100} r="1" fill="#a43828"/>)}</svg></div><button type="button" onClick={()=>setPoints([])}>{t("清除选点","Clear selection")}</button></>}
+      <p>{t("发布时会调用云端模型生成并校验两张透明贴图，使用已开通的生图额度。","Publishing uses your image credits to generate and check two transparent illustrations.")}</p><button className="pressKey" disabled={!photos.length}>{t("生成贴图并公开加入"+c.name+"推荐","Generate artwork and publish recommendation")}</button></fieldset></form>}</details>}</div>
     {home&&<div className="recipeFlip" key={turn}><Studio shared={entry.sheet}/></div>}</>;
 }
