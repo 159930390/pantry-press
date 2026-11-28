@@ -20,3 +20,24 @@
 .category p[role=status]{margin:10px 0;font-size:14px}.submitBox{padding:16px 0 30px;border-top:1px solid var(--line)}.submitBox summary{cursor:pointer;font-weight:700}.submitBox form,.submitBox fieldset{display:grid;gap:12px;max-width:580px;margin:15px 0;border:0;padding:0}.submitBox label{display:grid;gap:4px;font-size:14px}.submitBox input{border:1px solid var(--line);border-radius:3px;padding:8px;background:#fffdf7}.trace{position:relative;width:fit-content;cursor:crosshair}.trace img{display:block;max-width:100%;max-height:300px}.trace svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 @media(max-width:600px){.landing{min-height:80svh;display:flex;flex-direction:column}.orbit{margin:auto;width:100%}.hub h1{font-size:clamp(24px,7vw,40px)}.mast{height:54px}.categoryHead small{font-size:9px}.categoryHead{align-items:center}.pressKey{padding:9px 10px}.locationSlip{height:37%}.locationSlip span{padding:2px 4px;line-height:1.05}.locationSlip b{display:block}.pressSheet canvas{min-height:0}.ball strong{font-size:clamp(8px,2.35vw,13px)}}
 @media(prefers-reduced-motion:reduce){.cuisine-orbit-track,.upright,.recipeFlip,.pressSheet{animation:none}}
+
+/* A top-bound mechanical flip pad. The exposed leaves stay flat until their turn. */
+.flipFrame,.recipeRollAnchor{position:relative}
+.recipeRollAnchor{height:0;z-index:5}
+.drawRoll{position:absolute;inset:0;z-index:4;overflow:hidden;isolation:isolate;perspective:1100px;background:#ede4d1;pointer-events:auto;border:1px solid #b9aa90;box-shadow:0 3px 8px #44341e33}
+.recipeRollAnchor .drawRoll{bottom:auto;aspect-ratio:20/11}
+.drawLeaf{position:absolute;inset:0;transform-origin:50% 4%;background:#faf5e6;border-bottom:3px double #a99a80;box-shadow:0 4px 9px #45382138;animation:drawLeafTurn 1.68s linear infinite;animation-delay:var(--delay);backface-visibility:hidden}
+.drawFace{position:absolute;inset:7% 4%;display:flex;align-items:center;justify-content:space-between;gap:4%;padding:3% 5%;border-block:1px solid #b8a58f;color:#82392f}
+.drawFace strong{max-width:49%;font:italic 700 clamp(22px,5vw,74px)/1.06 Georgia,SimSun,serif}
+.drawFace img{width:43%;height:94%;object-fit:contain}
+.drawLeaf:nth-child(even){background:#efe5d1}
+.drawAxle{position:absolute;z-index:6;top:3.5%;left:6%;right:6%;height:4px;background:linear-gradient(#5b5548,#d5c8af,#796e5e);box-shadow:0 2px 2px #47392842}
+.drawAxle:before,.drawAxle:after{content:"";position:absolute;top:-4px;width:10px;height:12px;border:1px solid #6c6150;border-radius:3px;background:linear-gradient(90deg,#807763,#e3dac8,#857965)}
+.drawAxle:after{right:0}
+@keyframes drawLeafTurn{
+  0%{transform:rotateX(0);filter:brightness(1)}
+  12%{transform:rotateX(-25deg);filter:brightness(.95)}
+  27%{transform:rotateX(-75deg);filter:brightness(.77)}
+  39%,100%{transform:rotateX(-106deg);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.drawRoll{display:none}}
