@@ -5,14 +5,14 @@ import {Board} from "./Board";
 import {Studio} from "./Studio";
 import {type Cuisine,seedPhoto} from "../lib/cuisines";
 import {draft,projects,root,type Folio} from "../lib/projects";
-import {dishPrint} from "../lib/dish-print";
+import {generateDishArt} from "../lib/dish-print";
 import {photoFile} from "../lib/local";
 import {cloud} from "../lib/cloud";
 
 type Entry={id:string;name:string;address:string;sheet:Folio};
 function first(c:Cuisine):Entry{
   if(c.id==="home")return {id:"seed-0",name:projects[0].title,address:"",sheet:projects[0]};
-  return {id:"seed",name:c.restaurant,address:c.address,sheet:{...draft([seedPhoto(c)]),title:c.restaurant,en:c.dish}};
+  return {id:"seed",name:c.restaurant,address:c.address,sheet:{...draft([seedPhoto(c)]),title:c.restaurant,en:c.dish,hero:root+"/cuisines/"+c.id+"-hero.webp",stamp:root+"/cuisines/"+c.id+"-stamp.webp"}};
 }
 export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){
   const home=c.id==="home";
@@ -21,11 +21,8 @@ export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){
   const [email,setEmail]=useState(""),[signed,setSigned]=useState(false);
   const canvas=useRef<HTMLCanvasElement>(null),formBox=useRef<HTMLDetailsElement>(null);
   const lock=useRef(false);
+  const proof=useRef<{key:string;art:Partial<Record<'study'|'hero'|'stamp',string>>}>({key:'',art:{}});
   useEffect(()=>{if(!cloud)return;const {data}=cloud.auth.onAuthStateChange((_e,s)=>setSigned(!!s));return()=>data.subscription.unsubscribe()},[]);
-  useEffect(()=>{if(home||entry.id!=="seed")return;let live=true;
-    dishPrint(seedPhoto(c),c.outline).then(art=>{if(live)setEntry(e=>({...e,sheet:{...e.sheet,...art}}))}).catch(()=>{if(live)setNote("主图未能载入，请刷新重试。")});
-    return()=>{live=false};
-  },[entry.id,c,home]);
   function open(e:Entry){setEntry(e);setTurn(t=>t+1)}
   async function run(fn:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setNote("");try{await fn()}catch(e){setNote(e instanceof Error?e.message:"操作失败，请重试。")}finally{lock.current=false;setBusy(false)}}
   async function draw(){
@@ -40,11 +37,15 @@ export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){
   async function publish(){
     if(!cloud||!signed)throw Error("请先用邮箱登录。");
     if(!photos.length)throw Error("请选择一至六张餐食照片。");
-    if(points.length>0&&points.length<3)throw Error("至少点选三个轮廓点，或清除选点使用默认区域。");
-    const sheet={...draft(photos),title:name.trim(),en:dish.trim(),...await dishPrint(photos[0],points)};
+    if(points.length>0&&points.length<3)throw Error("至少点选三个轮廓点，或清除选点让模型识别主体。");
+    const key=JSON.stringify([photos[0],dish.trim(),points]);
+    if(proof.current.key!==key)proof.current={key,art:{}};
+    const art=await generateDishArt(photos[0],dish.trim(),points,proof.current.art,setNote);
+    const sheet={...draft(photos),title:name.trim(),en:dish.trim(),...art};
+    setNote("两张贴图已完成，正在发布…");
     const {data,error}=await cloud.from("cuisine_cards").insert({cuisine:c.id,name:sheet.title,address:address.trim(),sheet}).select("id").single();
     if(error)throw Error(error.message);
-    open({id:data.id,name:sheet.title,address:address.trim(),sheet});setName("");setDish("");setAddress("");setPhotos([]);setPoints([]);if(formBox.current)formBox.current.open=false;setNote("已公开加入"+c.name+"推荐。");
+    open({id:data.id,name:sheet.title,address:address.trim(),sheet});setName("");setDish("");setAddress("");setPhotos([]);setPoints([]);proof.current={key:'',art:{}};if(formBox.current)formBox.current.open=false;setNote("已公开加入"+c.name+"推荐。");
   }
   const dest=encodeURIComponent(entry.name+", "+entry.address);
   return <><div className="atlas category"><div className="mast"><Link href="/">← 餐桌图鉴</Link><b>Pantry Press</b></div>
@@ -57,7 +58,7 @@ export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){
       {!signed&&<form onSubmit={e=>{e.preventDefault();void run(async()=>{if(!cloud)throw Error("推荐库尚未连接。");const {error}=await cloud.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+root+"/"}});if(error)throw Error(error.message);localStorage.setItem("pantry-cuisine-return",c.id);setNote("请查收登录邮件，登录后返回本菜系投稿。")})}}><label>登录邮箱<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><button disabled={busy}>发送登录链接</button></form>}
       {signed&&<form onSubmit={e=>{e.preventDefault();void run(publish)}}><fieldset disabled={busy}><label>餐厅名称<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label><label>餐厅地址或经纬度<input required maxLength={250} value={address} onChange={e=>setAddress(e.target.value)}/></label><label>推荐菜品<input required maxLength={80} value={dish} onChange={e=>setDish(e.target.value)}/></label>
       <label>餐食照片（1–6 张）<input type="file" accept="image/*" multiple onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value="";void run(async()=>{if(!files.length||files.length>6)throw Error("请选择一至六张照片。");setPhotos(await Promise.all(files.map(photoFile)));setPoints([])})}}/></label>
-      {photos.length>0&&<><p>已选 {photos.length} 张。可沿第一张照片中的菜品依次点选轮廓，或使用默认椭圆。</p><div className="trace" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setPoints([...points,[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]])}}><img src={photos[0]} alt="选择菜品轮廓"/><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points={points.map(([x,y])=>x*100+","+y*100).join(" ")} fill="#aa372944" stroke="#fff" strokeWidth=".7"/>{points.map(([x,y],i)=><circle key={i} cx={x*100} cy={y*100} r="1" fill="#a43828"/>)}</svg></div><button type="button" onClick={()=>setPoints([])}>清除选点</button></>}
-      <button className="pressKey" disabled={!photos.length}>公开加入{c.name}推荐</button></fieldset></form>}</details>}</div>
+      {photos.length>0&&<><p>已选 {photos.length} 张。模型将识别第一张照片中的菜品。多人餐桌可点选菜品轮廓指定主体。</p><div className="trace" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setPoints([...points,[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]])}}><img src={photos[0]} alt="选择菜品轮廓"/><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points={points.map(([x,y])=>x*100+","+y*100).join(" ")} fill="#aa372944" stroke="#fff" strokeWidth=".7"/>{points.map(([x,y],i)=><circle key={i} cx={x*100} cy={y*100} r="1" fill="#a43828"/>)}</svg></div><button type="button" onClick={()=>setPoints([])}>清除选点</button></>}
+      <p>发布时会调用云端模型生成并校验两张透明贴图，使用已开通的生图额度。</p><button className="pressKey" disabled={!photos.length}>生成贴图并公开加入{c.name}推荐</button></fieldset></form>}</details>}</div>
     {home&&<div className="recipeFlip" key={turn}><Studio shared={entry.sheet}/></div>}</>;
 }
