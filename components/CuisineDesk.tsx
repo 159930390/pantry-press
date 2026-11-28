@@ -34,7 +34,7 @@ export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){const t=useLanguage()
     setDrawing(true);
     try {
       const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const [{data,error}]=await Promise.all([cloud.rpc("draw_cuisine_card",{category_key:c.id,previous_id:entry.id.startsWith("seed")?null:entry.id}),new Promise<void>(resolve=>window.setTimeout(resolve,reduced?0:1680))]);
+      const [{data,error}]=await Promise.all([cloud.rpc("draw_cuisine_card",{category_key:c.id,previous_id:entry.id.startsWith("seed")?null:entry.id}),new Promise<void>(resolve=>window.setTimeout(resolve,reduced?0:900))]);
     if(error)throw Error(error.message);
     if(data?.length){open(data[0]);return}
     if(home){const choices=projects.map((sheet,i)=>({id:"seed-"+i,name:sheet.title,address:"",sheet})).filter(x=>x.id!==entry.id);open(choices[Math.floor(Math.random()*choices.length)]);return}
@@ -57,7 +57,7 @@ export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){const t=useLanguage()
   }
   const drawArt=[entry.sheet.hero||icon(c.id),entry.sheet.stamp||icon(c.id),icon(c.id)];
   const drawPages=drawing&&<div className="drawRoll" aria-hidden="true">
-    {[0,1,2,3,4].map((page)=><div className="drawLeaf" key={page} style={{"--delay":([0,145,350,635,1010][page])+"ms",zIndex:5-page} as CSSProperties}>
+    {[0,1,2,3,4].map((page)=><div className="drawLeaf" key={page} style={{"--delay":([0,95,205,345,515][page])+"ms",zIndex:5-page} as CSSProperties}>
       <div className="drawFace"><strong>{t(c.name,c.en)}</strong><img src={drawArt[page%3]} alt=""/></div>
     </div>)}
     <i className="drawAxle"/>
