@@ -28,8 +28,8 @@ export async function generateDishArt(photo:string,dish:string,outline:number[][
       status((attempt?"正在修订":"正在生成")+label+"…");
       const result=await call({stage:"dish-"+kind,study:proof.study,correction});
       let src:string;
-      try{src=await requireSticker(result.src,label,kind==="stamp"?"#A43828":undefined)}
-      catch(e){if(attempt)throw e;correction="Return a true transparent PNG with visible ink and clear margins.";continue}
+      try{src=await requireSticker(result.src,label,kind==="stamp"?"#A43828":undefined,true)}
+      catch(e){if(attempt)throw e;correction="Return a 1024x1024 transparent PNG. Make the subject large and legible with clear margins on all edges.";continue}
       status("正在对照原照片检查"+label+"…");
       const review=await call({stage:"dish-review",kind,study:proof.study,art:src});
       if(review.pass===true){proof[kind]=src;break}
