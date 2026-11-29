@@ -62,6 +62,7 @@ const phrases:Record<string,string>={
   "复古孔版主图": "risograph illustration",
   "单色手工印章": "single-colour relief stamp",
   "食物主图": "dish illustration",
+  "印章未采用。可调整参考照片或菜品范围后再试。":"Stamp discarded. Adjust the reference photo or dish selection and try again.",
   "餐桌印章": "dish stamp"
 };
 export function english(value:string):string{

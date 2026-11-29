@@ -5,3 +5,9 @@
 .language-switch button[aria-pressed=true]{background:#7f262c;color:#fffaf1}
 html[lang=en] .ball strong{max-width:86%;text-align:center;line-height:1.07;font-size:clamp(8px,1.3vw,14px)}
 @media(max-width:600px){.navlinks{gap:8px}.category .mast b{display:none}.language-switch button{padding:5px 7px}.landing .mast span{display:none}}
+
+dialog.stamp-proof{width:min(92vw,600px);padding:20px;color:var(--ink);background:var(--paper);border:1px solid var(--edge)}
+.stamp-proof .proof-images,.stamp-proof .proof-actions{display:flex;gap:12px;margin-top:16px}
+.stamp-proof figure{flex:1;min-width:0;text-align:center}.stamp-proof figure img{width:100%;height:clamp(100px,25vh,210px);object-fit:contain}
+.stamp-proof .proof-actions{justify-content:flex-end;flex-wrap:wrap}.stamp-proof .proof-actions button{position:static;padding:7px 12px;border:1px solid var(--edge);background:#fffaf0;color:var(--ink)}
+.stamp-proof .proof-actions button:last-child{background:#803429;color:white}

@@ -1,4 +1,5 @@
 "use client";
+import {useStampProof} from "./StampProof";
 import {english} from "../lib/english";
 import {LanguageSwitch,useLanguage} from "./Language";
 
@@ -17,7 +18,7 @@ function first(c:Cuisine):Entry{
   if(c.id==="home")return {id:"seed-0",name:projects[0].title,address:"",sheet:projects[0]};
   return {id:"seed",name:c.restaurant,address:c.address,sheet:{...draft([seedPhoto(c)]),title:c.restaurant,en:c.dish,hero:root+"/cuisines/"+c.id+"-hero.webp",stamp:root+"/cuisines/"+c.id+"-stamp.webp"}};
 }
-export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){const t=useLanguage();
+export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){const t=useLanguage();const {confirmStamp,proofDialog}=useStampProof();
   const home=c.id==="home";
   const [drawing,setDrawing]=useState(false);
   const [entry,setEntry]=useState(()=>first(c)),[turn,setTurn]=useState(0),[note,setNote]=useState(""),[busy,setBusy]=useState(false);
@@ -48,7 +49,7 @@ export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){const t=useLanguage()
     if(points.length>0&&points.length<3)throw Error("至少点选三个轮廓点，或清除选点让模型识别主体。");
     const key=JSON.stringify([photos[0],dish.trim(),points]);
     if(proof.current.key!==key)proof.current={key,art:{}};
-    const art=await generateDishArt(photos[0],dish.trim(),points,proof.current.art,setNote);
+    const art=await generateDishArt(photos[0],dish.trim(),points,proof.current.art,setNote,confirmStamp);
     const sheet={...draft(photos),title:name.trim(),en:dish.trim(),...art};
     setNote("两张贴图已完成，正在发布…");
     const {data,error}=await cloud.from("cuisine_cards").insert({cuisine:c.id,name:sheet.title,address:address.trim(),sheet}).select("id").single();
@@ -63,7 +64,7 @@ export function CuisineDesk({cuisine:c}:{cuisine:Cuisine}){const t=useLanguage()
     <i className="drawAxle"/>
   </div>;
   const dest=encodeURIComponent(entry.name+", "+entry.address);
-  return <><div className="atlas category"><div className="mast"><Link href="/">{t("← 餐桌图鉴","\u2190 Table Atlas")}</Link><b>Pantry Press</b><LanguageSwitch/></div>
+  return <>{proofDialog}<div className="atlas category"><div className="mast"><Link href="/">{t("← 餐桌图鉴","\u2190 Table Atlas")}</Link><b>Pantry Press</b><LanguageSwitch/></div>
     <header className="categoryHead"><div><small>{t(c.en,"THE TABLE ATLAS")}</small><h1>{t(c.name,c.en)}</h1></div><button type="button" className="pressKey" disabled={busy} onClick={()=>run(draw)}>{drawing?t("翻页中…","Drawing…"):home?t("随机抽取食谱","Draw a recipe"):t("随机抽取推荐","Draw a recommendation")} ↻</button></header>
     {home&&drawing&&<div className="recipeRollAnchor">{drawPages}</div>}
     {!home&&<div className="flipFrame">{drawPages}<div key={turn} className="pressSheet page"><Board restaurant folio={entry.sheet} onChange={sheet=>setEntry(e=>({...e,sheet}))} exportRef={canvas}/>

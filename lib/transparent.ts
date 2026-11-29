@@ -34,7 +34,9 @@ export async function requireSticker(src:string,label:string,ink?:string,printAr
   const rgb=parseInt(ink.slice(1),16);
   let inked=0;
   for(let i=0;i<full.data.length;i+=4){
-    const alpha=full.data[i+3]>=128?255:0;
+    // The model sometimes draws the carved gaps as white ink inside a transparent sticker.
+    const paper=Math.min(full.data[i],full.data[i+1],full.data[i+2])>=225;
+    const alpha=full.data[i+3]>=128&&!paper?255:0;
     full.data[i]=rgb>>16;
     full.data[i+1]=(rgb>>8)&255;
     full.data[i+2]=rgb&255;
